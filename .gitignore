@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# ChromaDB vector store (generated at runtime)
+chroma_db/
+
+# Logs
+logs/
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Whisper model cache (downloaded at first run)
+# Keep it cached locally but don't commit
+# C:\Users\*\.cache\whisper\
+
+# HuggingFace cache
+# C:\Users\*\.cache\huggingface\
+
+# Large generated files
+*.docx
+
+# Test audio samples (can be regenerated)
+# test_samples/*.wav - keep these committed for demo purposes
+
+# Environment variables
+.env

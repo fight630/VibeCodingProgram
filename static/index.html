@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ 反诈电话风险提示系统 (RAG增强版)</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- ========== 头部 ========== -->
+    <header class="header">
+        <div class="header-inner">
+            <h1>🛡️ 反诈电话风险提示系统 <span class="version-badge">RAG v2.0</span></h1>
+            <p class="subtitle">上传通话录音或实时录制，AI自动识别诈骗风险 | 规则引擎 + RAG语义检索 + LLM智能报告</p>
+        </div>
+    </header>
+
+    <!-- ========== 主体 ========== -->
+    <main class="container">
+
+        <!-- 步骤指示器 -->
+        <div class="steps" id="steps">
+            <div class="step active" data-step="1">
+                <div class="step-circle">1</div>
+                <span>语音输入</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="2">
+                <div class="step-circle">2</div>
+                <span>ASR识别</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="3">
+                <div class="step-circle">3</div>
+                <span>风险分析</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="4">
+                <div class="step-circle">4</div>
+                <span>结果展示</span>
+            </div>
+        </div>
+
+        <!-- 输入区域 -->
+        <section class="card input-section">
+            <h2>📥 语音输入</h2>
+            <div class="input-tabs">
+                <button class="tab-btn active" data-tab="upload">📁 上传音频</button>
+                <button class="tab-btn" data-tab="record">🎙️ 在线录制</button>
+                <button class="tab-btn" data-tab="text">⌨️ 文本输入</button>
+                <button class="tab-btn live-tab" data-tab="live">🛡️ 实时守护</button>
+            </div>
+
+            <!-- 上传面板 -->
+            <div class="tab-panel active" id="panel-upload">
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">🎵</div>
+                    <p>拖拽音频文件到此处，或点击选择</p>
+                    <p class="hint">支持 WAV / MP3 / OGG / WebM / M4A 格式</p>
+                    <input type="file" id="fileInput" accept="audio/*" hidden>
+                    <button class="btn btn-outline" id="selectFileBtn">选择文件</button>
+                </div>
+                <div class="file-info" id="fileInfo" style="display:none">
+                    <span id="fileName"></span>
+                    <button class="btn btn-primary" id="uploadBtn">🔍 开始分析</button>
+                </div>
+            </div>
+
+            <!-- 录制面板 -->
+            <div class="tab-panel" id="panel-record">
+                <div class="record-area">
+                    <button class="record-btn" id="recordBtn" title="开始录制">
+                        <span class="record-icon">🎙️</span>
+                    </button>
+                    <p id="recordStatus">点击麦克风开始录制</p>
+                    <div class="record-timer" id="recordTimer">00:00</div>
+                    <audio id="recordPreview" controls style="display:none"></audio>
+                </div>
+            </div>
+
+            <!-- 文本输入面板 -->
+            <div class="tab-panel" id="panel-text">
+                <div class="mode-selector">
+                    <span style="font-weight:600;margin-right:8px">分析模式:</span>
+                    <label class="mode-label"><input type="radio" name="mode" value="hybrid" checked> 混合分析</label>
+                    <label class="mode-label"><input type="radio" name="mode" value="rule_only"> 仅规则引擎</label>
+                    <label class="mode-label"><input type="radio" name="mode" value="semantic_only"> 仅语义检索</label>
+                </div>
+                <textarea id="textInput" placeholder="在此输入或粘贴通话文本内容，点击下方按钮进行分析..."></textarea>
+                <button class="btn btn-primary" id="analyzeTextBtn" style="margin-top:12px">🔍 分析文本</button>
+            </div>
+
+            <!-- ========== 实时守护面板 ========== -->
+            <div class="tab-panel" id="panel-live">
+                <div class="live-container">
+                    <!-- 控制区 -->
+                    <div class="live-controls">
+                        <button class="live-start-btn" id="liveStartBtn">
+                            <span class="live-btn-icon">🎙️</span>
+                            <span class="live-btn-text">开始实时守护</span>
+                        </button>
+                        <div class="live-indicator" id="liveIndicator">
+                            <span class="live-dot"></span>
+                            <span class="live-status-text">等待连接...</span>
+                        </div>
+                    </div>
+
+                    <!-- 双列布局 -->
+                    <div class="live-main">
+                        <!-- 左列：实时转写 -->
+                        <div class="live-panel live-transcript-panel">
+                            <h4>📝 实时语音转写</h4>
+                            <div class="live-transcript" id="liveTranscript">
+                                <p class="live-placeholder">等待语音输入，识别结果将逐句显示...</p>
+                            </div>
+                        </div>
+
+                        <!-- 右列：风险监控 -->
+                        <div class="live-panel live-monitor-panel">
+                            <h4>🛡️ 实时风险监控</h4>
+                            <!-- 风险仪表 -->
+                            <div class="live-risk-meter" id="liveRiskMeter">
+                                <div class="live-meter-ring">
+                                    <svg viewBox="0 0 120 120" class="meter-svg">
+                                        <circle cx="60" cy="60" r="52" class="meter-bg"/>
+                                        <circle cx="60" cy="60" r="52" class="meter-fill" id="meterFill"
+                                                stroke-dasharray="0 327" stroke-dashoffset="0"/>
+                                    </svg>
+                                    <div class="live-meter-value" id="liveMeterValue">0</div>
+                                </div>
+                                <div class="live-level-badge" id="liveLevelBadge">等待中</div>
+                            </div>
+                            <!-- 累积关键词 -->
+                            <div class="live-keywords" id="liveKeywords">
+                                <h5>🏷️ 累计风险关键词</h5>
+                                <div id="liveKwList"><span style="color:#888">暂无</span></div>
+                            </div>
+                            <!-- 匹配案例 -->
+                            <div class="live-cases" id="liveCases">
+                                <h5>🔗 知识库匹配</h5>
+                                <div id="liveCaseList"><span style="color:#888">暂无</span></div>
+                            </div>
+                            <!-- 告警计数 -->
+                            <div class="live-alert-count" id="liveAlertCount" style="display:none">
+                                <span>🚨 已触发 <strong id="alertNum">0</strong> 次告警</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 处理状态 -->
+        <section class="card status-section" id="statusSection" style="display:none">
+            <div class="status-content">
+                <div class="spinner" id="spinner"></div>
+                <p id="statusText">正在处理中...</p>
+            </div>
+        </section>
+
+        <!-- 结果区域 -->
+        <section class="card results-section" id="resultsSection" style="display:none">
+
+            <!-- ASR 识别结果 -->
+            <div class="result-block" id="asrBlock">
+                <h3>📝 语音识别结果</h3>
+                <div class="asr-text" id="asrText"></div>
+            </div>
+
+            <!-- 风险分析结果 -->
+            <div class="result-block" id="riskBlock">
+                <h3>🛡️ 风险分析结果</h3>
+
+                <!-- 风险等级大盘 -->
+                <div class="risk-gauge" id="riskGauge">
+                    <div class="risk-badge" id="riskBadge">
+                        <span class="risk-icon" id="riskIcon"></span>
+                        <span class="risk-level-text" id="riskLevelText"></span>
+                    </div>
+                    <div class="score-bar-container">
+                        <div class="score-bar" id="scoreBar"></div>
+                    </div>
+                    <div class="score-label">风险评分: <strong id="scoreValue">0</strong> / 100</div>
+                </div>
+
+                <!-- 综合摘要 -->
+                <div class="summary-box" id="summaryBox"></div>
+
+                <!-- 检测到的风险类别 -->
+                <div class="categories-section" id="categoriesSection">
+                    <h4>🔍 检测到的风险类别</h4>
+                    <div id="categoriesList"></div>
+                </div>
+
+                <!-- 命中关键词 -->
+                <div class="keywords-section" id="keywordsSection">
+                    <h4>🏷️ 命中的风险关键词</h4>
+                    <div id="keywordsList"></div>
+                </div>
+
+                <!-- 分析方法标识 -->
+                <div class="method-badge" id="methodBadge" style="display:none"></div>
+
+                <!-- RAG 语义检索匹配 -->
+                <div class="rag-section" id="ragSection" style="display:none">
+                    <h4>🔗 知识库语义匹配</h4>
+                    <div id="ragMatches"></div>
+                </div>
+
+                <!-- LLM 增强报告 -->
+                <div class="llm-report-section" id="llmReportSection" style="display:none">
+                    <h4>🤖 AI智能分析报告 (RAG增强)</h4>
+                    <div id="llmReportContent"></div>
+                </div>
+
+                <!-- 防诈建议 -->
+                <div class="suggestions-section" id="suggestionsSection">
+                    <h4>💡 防诈建议</h4>
+                    <div id="suggestionsList"></div>
+                </div>
+
+                <!-- 通用防骗提示 -->
+                <div class="tips-section">
+                    <h4>📋 通用防骗提示</h4>
+                    <ul id="generalTips"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 测试样本 -->
+        <section class="card samples-section">
+            <h2>🧪 快速测试样本</h2>
+            <p class="hint">点击下方样本可直接测试（需先生成样本音频，见下方说明）</p>
+            <div class="sample-list" id="sampleList">
+                <p style="color:#888">加载中...</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <p>⚠️ 本系统仅供学习和反诈宣传使用，分析结果仅供参考 | 如遇诈骗请拨打 96110 或 110</p>
+    </footer>
+
+    <!-- 告警弹窗 -->
+    <div class="alert-overlay" id="alertOverlay" style="display:none">
+        <div class="alert-popup" id="alertPopup">
+            <div class="alert-popup-icon">🚨</div>
+            <div class="alert-popup-title" id="alertTitle">高风险告警</div>
+            <div class="alert-popup-msg" id="alertMsg"></div>
+            <button class="alert-popup-btn" id="alertDismiss">我知道了</button>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

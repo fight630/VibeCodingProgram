@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+  anti-fraud-rag:
+    build: .
+    container_name: anti-fraud-rag
+    ports:
+      - "5000:5000"
+    environment:
+      - PYTHONIOENCODING=utf-8
+      - DEBUG=false
+      - LLM_MODE=none                          # 默认不启用 LLM，改为 deepseek 或 ollama 启用
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+    volumes:
+      - ./knowledge:/app/knowledge:ro          # 知识库文档（只读）
+      - ./chroma_db:/app/chroma_db             # 向量库持久化
+      - ./logs:/app/logs                       # 日志持久化
+      - ./test_samples:/app/test_samples:ro    # 测试样本
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # === Ollama 可选服务（本地 LLM） ===
+  # 如需启用本地 LLM，取消下面注释并设置 LLM_MODE=ollama
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ollama
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   restart: unless-stopped
+  #   entrypoint: ["/bin/sh", "-c"]
+  #   command:
+  #     - |
+  #       ollama serve &
+  #       sleep 5
+  #       ollama pull qwen2.5:1.5b
+  #       wait
+
+# volumes:
+#   ollama_data:
